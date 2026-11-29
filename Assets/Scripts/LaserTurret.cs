@@ -22,7 +22,7 @@ public class LaserTurret : MonoBehaviour
     [Header("Collision")]
     [Tooltip("Layers that STOP the beam. The player's own layer is always included automatically.")]
     public LayerMask blockMask;
-    public PlayerPhase player;   // auto-found if left empty
+    public PlayerPhase player;
 
     private LineRenderer[] lines;
     private int playerMask;
@@ -40,7 +40,6 @@ public class LaserTurret : MonoBehaviour
             return;
         }
 
-        // whatever layer the player is actually on (Default is fine)
         playerMask = 1 << player.gameObject.layer;
 
         Material mat = beamMaterial;
@@ -107,14 +106,14 @@ public class LaserTurret : MonoBehaviour
 
                 if (isPlayer)
                 {
-                    if (player.IsPhasing) continue;   // phased: beam passes straight through
+                    if (player.IsPhasing) continue;
 
                     end = hit.point;
                     KillPlayer();
                     break;
                 }
 
-                end = hit.point;   // wall, glass, etc.
+                end = hit.point;
                 break;
             }
 
@@ -126,8 +125,6 @@ public class LaserTurret : MonoBehaviour
     void KillPlayer()
     {
         if (GameManager.Instance == null) return;
-
-        // PlayerDied ignores repeat calls while the player is already dead
         GameManager.Instance.PlayerDied(player.gameObject);
     }
 }
