@@ -1,0 +1,176 @@
+using UnityEngine;
+using UnityEngine.Events;
+
+public class BarrierCodeGate : MonoBehaviour
+{
+    public string correctCode = "5634";
+
+    [Header("What happens on the right code")]
+    [Tooltip("These objects get turned off instantly.")]
+    public GameObject[] barriers;
+    [Tooltip("Optional. For a fade instead of instant, leave Barriers empty and call AntiPhaseField > Deactivate here.")]
+    public UnityEvent onUnlocked;
+
+    private string entered = "";
+    private string message = "";
+    private bool keypadOpen;
+    private bool unlocked;
+    private playerMovement movement;
+
+    private GUIStyle keypadTitleStyle;
+    private GUIStyle keypadEntryStyle;
+    private GUIStyle keypadMessageStyle;
+    private GUIStyle keypadButtonStyle;
+
+    void Start()
+    {
+        MeshRenderer r = GetComponent<MeshRenderer>();
+        if (r != null) r.enabled = false;
+    }
+
+    void OnCollisionEnter(Collision collision)
+    {
+        if (keypadOpen || unlocked) return;
+
+        PlayerPhase phase = collision.collider.GetComponentInParent<PlayerPhase>();
+        if (phase == null || phase.IsPhasing) return;
+
+        OpenKeypad(phase);
+    }
+
+    void OpenKeypad(PlayerPhase phase)
+    {
+        keypadOpen = true;
+        entered = "";
+        message = "";
+
+        movement = phase.GetComponent<playerMovement>();
+
+        Rigidbody rb = phase.GetComponent<Rigidbody>();
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+        }
+
+        if (movement != null)
+            movement.enabled = false;
+
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    void CloseKeypad()
+    {
+        keypadOpen = false;
+        if (movement != null) movement.enabled = true;
+
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+    }
+
+    void Unlock()
+    {
+        unlocked = true;
+        entered = "";
+
+        foreach (GameObject barrier in barriers)
+        {
+            if (barrier != null) barrier.SetActive(false);
+        }
+
+        // the detection cube shouldn't block the way anymore either
+        Collider col = GetComponent<Collider>();
+        if (col != null) col.enabled = false;
+
+        onUnlocked.Invoke();
+        CloseKeypad();
+    }
+
+    void Press(string key)
+    {
+        if (key == "C")
+        {
+            entered = "";
+        }
+        else if (key == "OK")
+        {
+            if (entered == correctCode)
+            {
+                Unlock();
+            }
+            else
+            {
+                message = "Wrong code";
+                entered = "";
+            }
+        }
+        else if (entered.Length < correctCode.Length)
+        {
+            entered += key;
+        }
+    }
+
+    void OnGUI()
+    {
+        if (!keypadOpen) return;
+
+        EnsureGuiStyles();
+
+        float w = Mathf.Min(Screen.width * 0.82f, 450f);
+        float h = Mathf.Min(Screen.height * 0.9f, 560f);
+        Rect box = new Rect((Screen.width - w) / 2f, (Screen.height - h) / 2f, w, h);
+        GUI.Box(box, GUIContent.none);
+
+        GUI.Label(new Rect(box.x + 16f, box.y + 14f, w - 32f, 42f), "Enter Code", keypadTitleStyle);
+        GUI.Label(new Rect(box.x + 16f, box.y + 59f, w - 32f, 44f), new string('*', entered.Length), keypadEntryStyle);
+        GUI.Label(new Rect(box.x + 16f, box.y + 103f, w - 32f, 28f), message, keypadMessageStyle);
+
+        string[] keys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "OK" };
+        float margin = 20f;
+        float gap = 10f;
+        float buttonWidth = (w - margin * 2f - gap * 2f) / 3f;
+        float rowGap = 10f;
+        float gridY = box.y + 137f;
+        float buttonHeight = Mathf.Max(36f, Mathf.Min(70f, (h - 137f - 76f - rowGap * 3f) / 4f));
+        for (int i = 0; i < keys.Length; i++)
+        {
+            Rect r = new Rect(
+                box.x + margin + (i % 3) * (buttonWidth + gap),
+                gridY + (i / 3) * (buttonHeight + rowGap),
+                buttonWidth,
+                buttonHeight);
+            if (GUI.Button(r, keys[i], keypadButtonStyle)) Press(keys[i]);
+        }
+
+        if (GUI.Button(new Rect(box.x + margin, box.y + h - 64f, w - margin * 2f, 46f), "Cancel", keypadButtonStyle))
+            CloseKeypad();
+    }
+
+    void EnsureGuiStyles()
+    {
+        if (keypadTitleStyle != null) return;
+
+        keypadTitleStyle = new GUIStyle(GUI.skin.label)
+        {
+            alignment = TextAnchor.MiddleCenter,
+            fontSize = 30,
+            fontStyle = FontStyle.Bold
+        };
+        keypadEntryStyle = new GUIStyle(GUI.skin.label)
+        {
+            alignment = TextAnchor.MiddleCenter,
+            fontSize = 28
+        };
+        keypadMessageStyle = new GUIStyle(GUI.skin.label)
+        {
+            alignment = TextAnchor.MiddleCenter,
+            fontSize = 20
+        };
+        keypadButtonStyle = new GUIStyle(GUI.skin.button)
+        {
+            fontSize = 24,
+            fontStyle = FontStyle.Bold
+        };
+    }
+}
