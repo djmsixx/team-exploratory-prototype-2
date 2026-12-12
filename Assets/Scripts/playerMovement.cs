@@ -20,6 +20,9 @@ public class playerMovement : MonoBehaviour
     [Header("Audio Settings")]
     public AudioSource jumpAudio;
 
+    [Header("Animation Settings")]
+    public Animator animator;
+
     private Rigidbody rb;
     private Vector3 movement;
     private PlayerPhase phase;
@@ -34,6 +37,12 @@ public class playerMovement : MonoBehaviour
         rb = GetComponent<Rigidbody>();
 
         rb.interpolation = RigidbodyInterpolation.Interpolate;
+
+        // Automatically find the Animator on the character model.
+        if (animator == null)
+        {
+            animator = GetComponentInChildren<Animator>();
+        }
     }
 
     void Update()
@@ -84,6 +93,7 @@ public class playerMovement : MonoBehaviour
             coyoteTimeCounter -= Time.deltaTime;
         }
 
+        // Sprinting.
         if (Input.GetKey(KeyCode.LeftShift))
         {
             player_move_speed = player_sprint_speed;
@@ -91,6 +101,19 @@ public class playerMovement : MonoBehaviour
         else
         {
             player_move_speed = 5.0f;
+        }
+
+        // Update Animator parameters.
+        if (animator != null)
+        {
+            Vector3 horizontalVelocity = new Vector3(
+                rb.linearVelocity.x,
+                0f,
+                rb.linearVelocity.z
+            );
+
+            animator.SetFloat("Speed", horizontalVelocity.magnitude);
+            animator.SetBool("Grounded", isGrounded);
         }
     }
 
@@ -146,6 +169,12 @@ public class playerMovement : MonoBehaviour
             if (jumpAudio != null)
             {
                 jumpAudio.Play();
+            }
+
+            // Trigger jump animation.
+            if (animator != null)
+            {
+                animator.SetTrigger("Jump");
             }
 
             // Consume both timers so the player cannot jump again.

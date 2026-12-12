@@ -20,6 +20,10 @@ public class PlayerPhase : MonoBehaviour
     private Color normalColor;
     private readonly Collider[] hits = new Collider[8];
 
+    [Header("Visual Effects")]
+    public GameObject phasingGlow;
+
+
     void Start()
     {
         capsule = GetComponent<CapsuleCollider>();
@@ -71,22 +75,77 @@ public class PlayerPhase : MonoBehaviour
 
         if (playerRenderer != null)
             playerRenderer.material.color = on ? phasedColor : normalColor;
+
+        if (phasingGlow != null)
+        phasingGlow.SetActive(on);
     }
 
+    
     bool IsOverlappingPhaseable()
     {
-        float radius = capsule.radius * 0.9f;
-        float halfSegment = Mathf.Max(0f, capsule.height * 0.5f - capsule.radius);
+        Vector3 scale = transform.lossyScale;
+
+        // Determine the collider's orientation.
+        Vector3 axis;
+        float axisScale;
+        float perpendicularScale;
+
+        switch (capsule.direction)
+        {
+            case 0: // X axis
+                axis = transform.right;
+                axisScale = Mathf.Abs(scale.x);
+                perpendicularScale = Mathf.Max(
+                    Mathf.Abs(scale.y),
+                    Mathf.Abs(scale.z)
+                );
+                break;
+
+            case 2: // Z axis
+                axis = transform.forward;
+                axisScale = Mathf.Abs(scale.z);
+                perpendicularScale = Mathf.Max(
+                    Mathf.Abs(scale.x),
+                    Mathf.Abs(scale.y)
+                );
+                break;
+
+            default: // Y axis
+                axis = transform.up;
+                axisScale = Mathf.Abs(scale.y);
+                perpendicularScale = Mathf.Max(
+                    Mathf.Abs(scale.x),
+                    Mathf.Abs(scale.z)
+                );
+                break;
+        }
+
+        // Convert collider dimensions into world-space units.
+        float radius = capsule.radius * perpendicularScale * 0.9f;
+        float height = Mathf.Max(
+            capsule.height * axisScale,
+            2f * radius
+        );
+
+        float halfSegment = Mathf.Max(0f, height * 0.5f - radius);
+
         Vector3 center = transform.TransformPoint(capsule.center);
-        Vector3 p1 = center + Vector3.up * halfSegment;
-        Vector3 p2 = center - Vector3.up * halfSegment;
+
+        Vector3 p1 = center + axis * halfSegment;
+        Vector3 p2 = center - axis * halfSegment;
 
         int count = Physics.OverlapCapsuleNonAlloc(
-            p1, p2, radius, hits, phaseableMask, QueryTriggerInteraction.Ignore);
+            p1,
+            p2,
+            radius,
+            hits,
+            phaseableMask,
+            QueryTriggerInteraction.Ignore
+        );
 
-        // Debug.Log("Phaseable objects detected: " + count);
         return count > 0;
     }
+
 
     void OnDisable()
     {
