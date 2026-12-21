@@ -10,6 +10,8 @@ public class StorybookScene : MonoBehaviour
     private StorybookData currentBook;
     private AudioSource audioSource;
     private Texture2D pixel;
+    private Texture2D leftMouseControlTexture;
+    private Texture2D rightMouseControlTexture;
     private int currentPage;
     private bool isFlipping;
     private bool showProceedConfirmation;
@@ -23,8 +25,6 @@ public class StorybookScene : MonoBehaviour
     private GUIStyle instructionStyle;
     private GUIStyle captionStyle;
     private GUIStyle captionShadowStyle;
-    private GUIStyle leftControlStyle;
-    private GUIStyle rightControlStyle;
     private GUIStyle exitControlStyle;
     private GUIStyle dialogStyle;
     private GUIStyle buttonStyle;
@@ -48,6 +48,8 @@ public class StorybookScene : MonoBehaviour
         pixel = new Texture2D(1, 1, TextureFormat.RGBA32, false);
         pixel.SetPixel(0, 0, Color.white);
         pixel.Apply();
+        leftMouseControlTexture = CreateMouseControlTexture(true);
+        rightMouseControlTexture = CreateMouseControlTexture(false);
 
         currentBook = book;
         if (currentBook == null)
@@ -74,6 +76,12 @@ public class StorybookScene : MonoBehaviour
         }
 
         hasValidBook = true;
+    }
+
+    private void OnDestroy()
+    {
+        Destroy(leftMouseControlTexture);
+        Destroy(rightMouseControlTexture);
     }
 
     private void Update()
@@ -206,7 +214,7 @@ public class StorybookScene : MonoBehaviour
         Rect panel = new Rect((Screen.width - panelWidth) * 0.5f, (Screen.height - panelHeight) * 0.5f, panelWidth, panelHeight);
         DrawRect(panel, new Color(0.04f, 0.035f, 0.02f, 0.92f));
 
-        GUI.Label(new Rect(panel.x + 24, panel.y + 28, panel.width - 48, 62), "Proceed to the next scene?", dialogStyle);
+        GUI.Label(new Rect(panel.x + 24, panel.y + 28, panel.width - 48, 62), "Proceed to the gameplay?", dialogStyle);
 
         float buttonWidth = Mathf.Min(180f, (panel.width - 60f) / 2f);
         float buttonGap = 16f;
@@ -225,9 +233,71 @@ public class StorybookScene : MonoBehaviour
     private void DrawPageControls()
     {
         GUI.Label(new Rect(24f, 20f, 200f, 44f), "ESC: EXIT", exitControlStyle);
-        float controlY = Screen.height * 0.5f - 32f;
-        GUI.Label(new Rect(28f, controlY, 220f, 64f), "<  LEFT CLICK", leftControlStyle);
-        GUI.Label(new Rect(Screen.width - 248f, controlY, 220f, 64f), "RIGHT CLICK  >", rightControlStyle);
+        float controlWidth = Mathf.Clamp(Screen.height * 0.055f, 40f, 64f);
+        float controlHeight = controlWidth * 1.5f;
+        float controlY = Screen.height * 0.5f - controlHeight * 0.5f;
+        GUI.DrawTexture(new Rect(32f, controlY, controlWidth, controlHeight), leftMouseControlTexture, ScaleMode.StretchToFill);
+        GUI.DrawTexture(new Rect(Screen.width - 32f - controlWidth, controlY, controlWidth, controlHeight), rightMouseControlTexture, ScaleMode.StretchToFill);
+    }
+
+    private static Texture2D CreateMouseControlTexture(bool highlightLeftButton)
+    {
+        const int width = 72;
+        const int height = 112;
+        const float radius = 30f;
+        const float topCenterY = 31f;
+        const float bottomCenterY = 81f;
+        const float innerRadius = 27f;
+        Texture2D texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+        {
+            filterMode = FilterMode.Bilinear,
+            wrapMode = TextureWrapMode.Clamp
+        };
+        Color32[] pixels = new Color32[width * height];
+
+        for (int y = 0; y < height; y++)
+        {
+            float imageY = height - 1 - y;
+            float centerY = Mathf.Clamp(imageY, topCenterY, bottomCenterY);
+            for (int x = 0; x < width; x++)
+            {
+                float distance = Vector2.Distance(new Vector2(x + 0.5f, imageY + 0.5f), new Vector2(width * 0.5f, centerY));
+                bool selectedButton = imageY < 58 && (highlightLeftButton ? x < width * 0.5f : x >= width * 0.5f);
+
+                if (distance > radius)
+                {
+                    if (distance <= radius + 7f && selectedButton)
+                    {
+                        byte alpha = (byte)(Mathf.Clamp01(1f - (distance - radius) / 7f) * 110f);
+                        pixels[y * width + x] = new Color32(255, 190, 65, alpha);
+                    }
+                    continue;
+                }
+
+                if (distance > innerRadius)
+                {
+                    pixels[y * width + x] = new Color32(220, 174, 100, 255);
+                    continue;
+                }
+
+                if (selectedButton)
+                    pixels[y * width + x] = new Color32(255, 190, 65, 255);
+                else if (imageY < 58)
+                    pixels[y * width + x] = new Color32(76, 67, 55, 255);
+                else
+                    pixels[y * width + x] = new Color32(42, 37, 31, 255);
+
+                if (x >= width * 0.5f - 1f && x < width * 0.5f + 1f && imageY < 60)
+                    pixels[y * width + x] = new Color32(22, 19, 16, 255);
+
+                if (x >= width * 0.5f - 3f && x < width * 0.5f + 3f && imageY >= 21 && imageY < 34)
+                    pixels[y * width + x] = new Color32(220, 205, 180, 255);
+            }
+        }
+
+        texture.SetPixels32(pixels);
+        texture.Apply();
+        return texture;
     }
 
     private void DrawRect(Rect rect, Color color)
@@ -261,22 +331,9 @@ public class StorybookScene : MonoBehaviour
         captionShadowStyle = new GUIStyle(captionStyle);
         SetTextColorForAllStates(captionShadowStyle, new Color(0.02f, 0.015f, 0f, 0.95f));
 
-        leftControlStyle = new GUIStyle(instructionStyle)
+        exitControlStyle = new GUIStyle(instructionStyle)
         {
             alignment = TextAnchor.MiddleLeft,
-            fontSize = Mathf.Clamp(Screen.height / 48, 16, 24),
-            fontStyle = FontStyle.Bold
-        };
-        SetTextColorForAllStates(leftControlStyle, Color.white);
-
-        rightControlStyle = new GUIStyle(leftControlStyle)
-        {
-            alignment = TextAnchor.MiddleRight
-        };
-        SetTextColorForAllStates(rightControlStyle, Color.white);
-
-        exitControlStyle = new GUIStyle(leftControlStyle)
-        {
             fontSize = Mathf.Clamp(Screen.height / 60, 12, 16)
         };
         SetTextColorForAllStates(exitControlStyle, Color.white);
