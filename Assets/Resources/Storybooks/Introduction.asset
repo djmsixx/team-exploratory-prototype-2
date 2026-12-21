@@ -15,10 +15,10 @@ MonoBehaviour:
   title: Introduction
   pages:
   - image: {fileID: 2800000, guid: dfe1a244bb1eb9d43b12ee99c0c3a71e, type: 3}
-    description: Han was born in a family of superheroes. Everyone in his family had a special gift.
+    description: When Bobby turned 10, he was kidnapped and experimented on by scientists
   - image: {fileID: 2800000, guid: da162a93bcd692041a3433453c4da079, type: 3}
-    description: When Han turned 10 years old, he awaked the ability to phase through certain walls depending on his focus.
+    description: He was a subject of research since he had the power to phase through certain surfaces depending on his focus.
   - image: {fileID: 2800000, guid: a3c37cfc6a17aeb4f8053fa9008ca619, type: 3}
-    description: As he was showing his super powers to his friends, some scientists took notice.
+    description: The scientists made the walls electrocutable to prevent Bobby from escaping.
   - image: {fileID: 2800000, guid: 4c7f9e2a1b6d458f9a8c3e1d2b5a7f40, type: 3}
-    description: The scientists decided to kidnap him to experiment on him and try to replicate his powers for themselves like they did to many other poor souls.
+    description: After many years of electrocuting himself by trying to escape, he finally developed resistance against electricity.
