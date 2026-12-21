@@ -79,7 +79,6 @@ public class BarrierCodeGate : MonoBehaviour
             if (barrier != null) barrier.SetActive(false);
         }
 
-        // the detection cube shouldn't block the way anymore either
         Collider col = GetComponent<Collider>();
         if (col != null) col.enabled = false;
 
