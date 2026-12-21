@@ -126,7 +126,7 @@ public class StorybookScene : MonoBehaviour
             return;
         }
 
-        flipFromPage = direction > 0 ? currentPage : currentPage - 1;
+        flipFromPage = currentPage;
         flipToPage = nextPage;
         flipDirection = direction;
         flipElapsed = 0f;
