@@ -35206,7 +35206,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Interactable
   speakerName: Patrick
   lines:
-  - I might have seen one of the scientists enter 070707 as thr PIN for the door.
+  - I might have seen one of the scientists enter 070707 as the PIN for the door.
   - But I'm stuck here so that information has no use for me.
   - Just gotta dance the sadness away...
   interactDistance: 3
@@ -48791,8 +48791,8 @@ MonoBehaviour:
   speakerName: Zack
   lines:
   - THIS PLACE IS ABSOLUTELY HORRENDOUS!!!
-  - You are the guy mastered the phasing power right?
-  - 'Press the right mouse button to phase through these obstacles and find a way out of this place! '
+  - You mastered phasing power and are resistant to electricity right?
+  - 'Press the right mouse button to phase through these surfaces and find a way out of this place! '
   interactDistance: 3
   promptHeight: 2
   onDialogueFinished:

@@ -15,7 +15,7 @@ MonoBehaviour:
   title: Introduction
   pages:
   - image: {fileID: 2800000, guid: dfe1a244bb1eb9d43b12ee99c0c3a71e, type: 3}
-    description: When Bobby turned 10, he was kidnapped and experimented on by scientists
+    description: When Bobby turned 10, he was kidnapped and experimented on by scientists.
   - image: {fileID: 2800000, guid: da162a93bcd692041a3433453c4da079, type: 3}
     description: He was a subject of research since he had the power to phase through certain surfaces depending on his focus.
   - image: {fileID: 2800000, guid: a3c37cfc6a17aeb4f8053fa9008ca619, type: 3}
