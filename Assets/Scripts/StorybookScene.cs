@@ -29,7 +29,7 @@ public class StorybookScene : MonoBehaviour
     private GUIStyle dialogStyle;
     private GUIStyle buttonStyle;
 
-    private const float PageFlipDuration = 0.42f;
+    private const float PageFlipDuration = 0.68f;
     private const float PageDescriptionDelay = 1f;
 
     private void Awake()
@@ -182,27 +182,58 @@ public class StorybookScene : MonoBehaviour
         float progress = Mathf.Clamp01(flipElapsed / PageFlipDuration);
         GUI.DrawTexture(pageRect, currentBook.Pages[flipToPage].Image, ScaleMode.ScaleAndCrop);
 
-        float foldX = flipDirection > 0
-            ? Mathf.Lerp(pageRect.xMax, pageRect.x, progress)
-            : Mathf.Lerp(pageRect.x, pageRect.xMax, progress);
-        Rect turningSection = flipDirection > 0
-            ? new Rect(pageRect.x, pageRect.y, foldX - pageRect.x, pageRect.height)
-            : new Rect(foldX, pageRect.y, pageRect.xMax - foldX, pageRect.height);
+        int segments = Mathf.Clamp(Mathf.CeilToInt(pageRect.height / 14f), 48, 112);
 
-        if (turningSection.width > 1f)
+        for (int i = 0; i < segments; i++)
         {
-            GUI.BeginGroup(turningSection);
-            GUI.DrawTexture(
-                new Rect(pageRect.x - turningSection.x, pageRect.y - turningSection.y, pageRect.width, pageRect.height),
-                currentBook.Pages[flipFromPage].Image,
-                ScaleMode.ScaleAndCrop);
-            GUI.EndGroup();
-        }
+            float sliceY = pageRect.height * i / segments;
+            float sliceHeight = pageRect.height * (i + 1) / segments - sliceY;
+            float verticalPosition = (sliceY + sliceHeight * 0.5f) / pageRect.height;
+            float cornerDelay = Mathf.Pow(1f - verticalPosition, 1.5f) * 0.42f;
+            float segmentProgress = Mathf.Clamp01((progress - cornerDelay) / (1f - cornerDelay));
+            float easedProgress = Mathf.SmoothStep(0f, 1f, segmentProgress);
+            float segmentCurl = Mathf.Sin(segmentProgress * Mathf.PI);
+            float foldX = flipDirection > 0
+                ? Mathf.Lerp(pageRect.xMax, pageRect.x, easedProgress)
+                : Mathf.Lerp(pageRect.x, pageRect.xMax, easedProgress);
+            float edgeCurve = pageRect.width * 0.045f * segmentCurl;
+            float sliceFoldX = Mathf.Clamp(
+                foldX + Mathf.Sin(verticalPosition * Mathf.PI) * edgeCurve * flipDirection,
+                pageRect.x,
+                pageRect.xMax);
+            Rect visiblePage = flipDirection > 0
+                ? new Rect(pageRect.x, pageRect.y + sliceY, sliceFoldX - pageRect.x, sliceHeight)
+                : new Rect(sliceFoldX, pageRect.y + sliceY, pageRect.xMax - sliceFoldX, sliceHeight);
 
-        float foldIntensity = Mathf.Sin(progress * Mathf.PI);
-        float foldWidth = Mathf.Lerp(1f, 20f, foldIntensity);
-        DrawRect(new Rect(foldX - foldWidth * 0.5f, pageRect.y, foldWidth, pageRect.height),
-            new Color(0.1f, 0.06f, 0.03f, 0.34f * foldIntensity));
+            if (visiblePage.width > 1f)
+            {
+                GUI.BeginGroup(visiblePage);
+                GUI.DrawTexture(
+                    new Rect(0f, pageRect.y - visiblePage.y, visiblePage.width, pageRect.height),
+                    currentBook.Pages[flipFromPage].Image,
+                    ScaleMode.StretchToFill);
+                GUI.EndGroup();
+            }
+
+            if (segmentCurl <= 0.001f)
+                continue;
+
+            float y = pageRect.y + sliceY;
+            float sliceCurl = segmentCurl * (0.72f + 0.28f * Mathf.Sin(verticalPosition * Mathf.PI));
+            float shadowWidth = Mathf.Clamp(pageRect.width * 0.014f * sliceCurl, 2f, 28f);
+            float curlWidth = pageRect.width * 0.035f * sliceCurl;
+            float shadowX = flipDirection > 0 ? sliceFoldX : sliceFoldX - shadowWidth;
+            DrawRect(new Rect(shadowX, y, shadowWidth, sliceHeight),
+                new Color(0.025f, 0.018f, 0.012f, 0.38f * sliceCurl));
+
+            float ribbonX = sliceFoldX - curlWidth * 0.5f;
+            DrawRect(new Rect(ribbonX, y, curlWidth, sliceHeight),
+                new Color(0.78f, 0.66f, 0.47f, 0.22f * sliceCurl));
+
+            float highlightX = flipDirection > 0 ? sliceFoldX - 2f : sliceFoldX;
+            DrawRect(new Rect(highlightX, y, 2f, sliceHeight),
+                new Color(1f, 0.9f, 0.72f, 0.5f * sliceCurl));
+        }
     }
 
     private void DrawProceedConfirmation()
