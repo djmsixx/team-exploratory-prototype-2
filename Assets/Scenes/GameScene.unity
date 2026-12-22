@@ -24107,7 +24107,7 @@ MonoBehaviour:
   priority: 0
   blendDistance: 0
   weight: 1
-  sharedProfile: {fileID: 11400000, guid: 10fc4df2da32a41aaa32d77bc913491c, type: 2}
+  sharedProfile: {fileID: 0}
 --- !u!4 &832575519
 Transform:
   m_ObjectHideFlags: 0
@@ -69012,7 +69012,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Interactable
   speakerName: Ken
   lines:
-  - I head that you can press the Left SHIFT button to go faster.
+  - I heard that you can press the Left SHIFT button to go faster.
   - It can help you reach farther places like that ledge.
   interactDistance: 2
   promptHeight: 2
